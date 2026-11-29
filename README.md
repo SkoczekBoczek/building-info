@@ -27,6 +27,7 @@ Wszystkie endpointy przyjmują lub zwracają dane w formacie JSON.
 | `GET` | `/buildings/{buildingId}` | Zwraca budynek oraz sumaryczną powierzchnię jego poziomów. |
 | `GET` | `/buildings/{buildingId}/levels/{levelId}` | Zwraca poziom budynku oraz sumaryczną powierzchnię jego pomieszczeń. |
 | `GET` | `/buildings/{buildingId}/levels/{levelId}/rooms/{roomId}` | Zwraca pomieszczenie wraz z jego parametrami. |
+| `GET` | `/buildings/{buildingId}/rooms/exceeding-heating-norm?norm={norm}` | Zwraca pomieszczenia budynku, w których zużycie ciepła na m³ (`heating / cube`) jest większe od normy `norm`. Brak budynku → `404`, niepoprawna norma (brak, nie liczba, ujemna) → `400`. |
 
 Przykładowe żądanie `POST /buildings` (`Content-Type: application/json`):
 
@@ -52,6 +53,27 @@ Przykładowe żądanie `POST /buildings` (`Content-Type: application/json`):
   ]
 }
 ```
+
+Przykład wyszukiwania pomieszczeń przekraczających normę zużycia ciepła:
+
+```
+GET /buildings/1/rooms/exceeding-heating-norm?norm=1.0
+```
+
+```json
+[
+  {
+    "levelId": 10,
+    "roomId": 101,
+    "roomName": "Sala 101",
+    "cube": 30.0,
+    "heating": 60.0,
+    "heatingPerCube": 2.0
+  }
+]
+```
+
+Pomieszczenie przekracza normę, gdy `heating / cube > norm` (ostra nierówność). Pomieszczenia z niepoprawnymi danymi (kubatura ≤ 0 lub brak liczby) są pomijane.
 
 ## Zespół projektowy
 
