@@ -162,6 +162,7 @@ class BuildingInfoTest {
         assertEquals(4.0, secondRoom.getHeatingPerCube(), 1e-9);
         assertEquals(3.5, groundFloor.getHeatingPerCube(), 1e-9);
         assertEquals(1.0, upperFloor.getHeatingPerCube(), 1e-9);
+        assertEquals(450.0f, building.getHeating(), 1e-6f);
         assertEquals(3.0, building.getHeatingPerCube(), 1e-9);
     }
 
@@ -227,6 +228,7 @@ class BuildingInfoTest {
         Room nanHeatingRoom = new Room(102, "NaN heating", 10.0, 30.0, Float.NaN, 100.0);
         Room infiniteHeatingRoom = new Room(103, "Inf heating", 10.0, 30.0, Float.POSITIVE_INFINITY, 100.0);
         Room nanCubeRoom = new Room(104, "NaN cube", 10.0, Double.NaN, 50.0f, 100.0);
+        Room overflowRoom = new Room(105, "Tiny cube", 10.0, Double.MIN_VALUE, Float.MAX_VALUE, 100.0);
         Level emptyLevel = new Level(10, "Pusty", Collections.emptyList());
         Level populatedLevel = new Level(11, "Piętro 1",
                 Arrays.asList(validRoom, nanHeatingRoom, infiniteHeatingRoom, nanCubeRoom));
@@ -235,6 +237,7 @@ class BuildingInfoTest {
         assertEquals(0.0, nanHeatingRoom.getHeatingPerCube(), 1e-9);
         assertEquals(0.0, infiniteHeatingRoom.getHeatingPerCube(), 1e-9);
         assertEquals(0.0, nanCubeRoom.getHeatingPerCube(), 1e-9);
+        assertEquals(0.0, overflowRoom.getHeatingPerCube(), 1e-9);
         assertEquals(50.0, populatedLevel.getCube(), 1e-9);
         assertEquals(100.0f, populatedLevel.getHeating(), 1e-6f);
         assertEquals(2.0, populatedLevel.getHeatingPerCube(), 1e-9);

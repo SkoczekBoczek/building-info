@@ -71,6 +71,7 @@ public abstract class Location {
         if (!Double.isFinite(cube) || !Double.isFinite(heating) || cube <= 0.0 || heating < 0.0) {
             return 0.0;
         }
-        return heating / cube;
+        double result = heating / cube;
+        return Double.isFinite(result) ? result : 0.0;
     }
 }
