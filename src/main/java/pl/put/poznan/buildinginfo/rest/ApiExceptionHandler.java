@@ -26,7 +26,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException ex) {
-        return build(ex.getStatusCode().value(), ex.getReason());
+        return build(ex.getStatus().value(), ex.getReason());
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

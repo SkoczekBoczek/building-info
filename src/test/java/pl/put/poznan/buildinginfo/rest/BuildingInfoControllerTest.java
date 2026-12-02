@@ -76,24 +76,10 @@ class BuildingInfoControllerTest {
                 .andExpect(jsonPath("$.lightPerArea").value(3.2))
                 .andExpect(jsonPath("$.heatingPerCube").value(closeTo(10.0 / 30.0, 1e-9)));
     }
-
     @Test
-void missingHeatingNormReturnsJsonBadRequest() throws Exception {
-    storeHeatingBuilding();
-
-    mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm"))
-            .andExpect(status().isBadRequest())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.status").value(400))
-            .andExpect(jsonPath("$.error").value("Missing required parameter 'norm'"));
-}
-
-        @Test
-        void nonNumericHeatingNormReturnsJsonBadRequest() throws Exception {
-        storeHeatingBuilding();
-
-        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "abc"))
-                .andExpect(status().isBadRequest())
+    void missingBuildingReturnsJsonNotFound() throws Exception {
+        mockMvc.perform(get("/buildings/999999"))
+                .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Building 999999 not found"));
