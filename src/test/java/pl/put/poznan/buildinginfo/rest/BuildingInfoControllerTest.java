@@ -78,9 +78,22 @@ class BuildingInfoControllerTest {
     }
 
     @Test
-    void missingBuildingReturnsJsonNotFound() throws Exception {
-        mockMvc.perform(get("/buildings/999999"))
-                .andExpect(status().isNotFound())
+void missingHeatingNormReturnsJsonBadRequest() throws Exception {
+    storeHeatingBuilding();
+
+    mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.error").value("Missing required parameter 'norm'"));
+}
+
+        @Test
+        void nonNumericHeatingNormReturnsJsonBadRequest() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "abc"))
+                .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Building 999999 not found"));
@@ -148,12 +161,36 @@ class BuildingInfoControllerTest {
     }
 
     @Test
-    void missingOrNonNumericHeatingNormReturnsBadRequest() throws Exception {
+    void missingHeatingNormReturnsJsonBadRequest() throws Exception {
         storeHeatingBuilding();
 
         mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Missing required parameter 'norm'"));
+    }
+
+    @Test
+    void nonNumericHeatingNormReturnsJsonBadRequest() throws Exception {
+        storeHeatingBuilding();
+
         mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "abc"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Parameter 'norm' has invalid value 'abc'"));
+    }
+
+    @Test
+    void postedBuildingWithoutLevelsDoesNotCauseServerError() throws Exception {
+        mockMvc.perform(post("/buildings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":30,\"name\":\"Bez poziomów\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/buildings/30/rooms/exceeding-heating-norm").param("norm", "1.0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 }

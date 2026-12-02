@@ -11,7 +11,8 @@ import java.util.List;
  * <p>
  * A room exceeds the norm when {@code heating / cube > norm} (strictly greater).
  * Rooms with missing or invalid data (null room, non-positive or non-finite cube,
- * non-finite heating) cannot be evaluated and are skipped.
+ * non-finite heating) cannot be evaluated and are skipped. Missing (null) or empty
+ * lists of levels or rooms are treated as empty.
  */
 public class HeatingNormFinder {
 
@@ -33,14 +34,27 @@ public class HeatingNormFinder {
         if (!Double.isFinite(norm) || norm < 0.0) {
             throw new IllegalArgumentException("Heating norm must be a finite, non-negative number");
         }
+
         logger.debug("Searching building {} for rooms exceeding heating norm {}", building.getId(), norm);
 
         List<HeatingNormExceedance> result = new ArrayList<>();
-        for (Level level : building.getLevels()) {
+
+        List<Level> levels = building.getLevels();
+        if (levels == null || levels.isEmpty()) {
+            logger.debug("Building {} has no levels", building.getId());
+            return result;
+        }
+
+        for (Level level : levels) {
             if (level == null) {
                 continue;
             }
-            for (Room room : level.getRooms()) {
+            List<Room> rooms = level.getRooms();
+            if (rooms == null || rooms.isEmpty()) {
+                logger.debug("Level {} has no rooms", level.getId());
+                continue;
+            }
+            for (Room room : rooms) {
                 if (room == null) {
                     continue;
                 }
@@ -56,6 +70,7 @@ public class HeatingNormFinder {
                 }
             }
         }
+
         logger.info("Building {}: {} room(s) exceed heating norm {}", building.getId(), result.size(), norm);
         return result;
     }
