@@ -9,11 +9,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import pl.put.poznan.buildinginfo.logic.Building;
 import pl.put.poznan.buildinginfo.logic.BuildingRepository;
+import pl.put.poznan.buildinginfo.logic.HeatingNormExceedance;
+import pl.put.poznan.buildinginfo.logic.HeatingNormFinder;
 import pl.put.poznan.buildinginfo.logic.Level;
 import pl.put.poznan.buildinginfo.logic.Room;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -22,6 +25,7 @@ public class BuildingInfoController {
 
     private static final Logger logger = LoggerFactory.getLogger(BuildingInfoController.class);
     private final BuildingRepository buildingRepository;
+    private final HeatingNormFinder heatingNormFinder = new HeatingNormFinder();
 
     public BuildingInfoController(BuildingRepository buildingRepository) {
         this.buildingRepository = buildingRepository;
@@ -50,6 +54,25 @@ public class BuildingInfoController {
                 .filter(room -> room.getId() == roomId)
                 .findFirst()
                 .orElseThrow(() -> notFound("Room", roomId));
+    }
+
+    /**
+     * Returns rooms of the building whose heating consumption per m³ exceeds the given norm.
+     *
+     * @param buildingId id of the building to search
+     * @param norm       allowed heating consumption per m³, must be finite and not negative
+     * @return list of rooms exceeding the norm (empty when there are none)
+     */
+    @GetMapping(value = "/{buildingId}/rooms/exceeding-heating-norm", produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<HeatingNormExceedance> getRoomsExceedingHeatingNorm(@PathVariable int buildingId,
+                                                                    @RequestParam("norm") double norm) {
+        logger.debug("Searching building {} for rooms exceeding heating norm {}", buildingId, norm);
+        Building building = findBuilding(buildingId);
+        try {
+            return heatingNormFinder.findRoomsExceedingNorm(building, norm);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
     }
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)

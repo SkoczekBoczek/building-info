@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.put.poznan.buildinginfo.app.BuildingInfoApplication;
 
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -75,7 +76,6 @@ class BuildingInfoControllerTest {
                 .andExpect(jsonPath("$.lightPerArea").value(3.2))
                 .andExpect(jsonPath("$.heatingPerCube").value(closeTo(10.0 / 30.0, 1e-9)));
     }
-
     @Test
     void missingBuildingReturnsJsonNotFound() throws Exception {
         mockMvc.perform(get("/buildings/999999"))
@@ -83,5 +83,100 @@ class BuildingInfoControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Building 999999 not found"));
+    }
+
+    private static final String HEATING_BUILDING = "{\"id\":20,\"name\":\"Budynek C\",\"levels\":["
+            + "{\"id\":21,\"name\":\"Parter\",\"rooms\":["
+            + "{\"id\":22,\"name\":\"Kotłownia\",\"area\":10.0,\"cube\":30.0,\"heating\":60.0,\"light\":10.0},"
+            + "{\"id\":23,\"name\":\"Biuro\",\"area\":20.0,\"cube\":60.0,\"heating\":60.0,\"light\":10.0}]},"
+            + "{\"id\":24,\"name\":\"Piętro\",\"rooms\":["
+            + "{\"id\":25,\"name\":\"Serwerownia\",\"area\":10.0,\"cube\":30.0,\"heating\":45.0,\"light\":10.0}]}]}";
+
+    private void storeHeatingBuilding() throws Exception {
+        mockMvc.perform(post("/buildings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(HEATING_BUILDING))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void returnsRoomsExceedingHeatingNorm() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "1.0"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].levelId").value(21))
+                .andExpect(jsonPath("$[0].roomId").value(22))
+                .andExpect(jsonPath("$[0].roomName").value("Kotłownia"))
+                .andExpect(jsonPath("$[0].heatingPerCube").value(2.0))
+                .andExpect(jsonPath("$[1].levelId").value(24))
+                .andExpect(jsonPath("$[1].roomId").value(25))
+                .andExpect(jsonPath("$[1].heatingPerCube").value(1.5));
+    }
+
+    @Test
+    void returnsEmptyListWhenNoRoomExceedsHeatingNorm() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "100"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void heatingNormSearchForMissingBuildingReturnsJsonNotFound() throws Exception {
+        mockMvc.perform(get("/buildings/999998/rooms/exceeding-heating-norm").param("norm", "1.0"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Building 999998 not found"));
+    }
+
+    @Test
+    void negativeHeatingNormReturnsJsonBadRequest() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Heating norm must be a finite, non-negative number"));
+    }
+
+    @Test
+    void missingHeatingNormReturnsJsonBadRequest() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Missing required parameter 'norm'"));
+    }
+
+    @Test
+    void nonNumericHeatingNormReturnsJsonBadRequest() throws Exception {
+        storeHeatingBuilding();
+
+        mockMvc.perform(get("/buildings/20/rooms/exceeding-heating-norm").param("norm", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Parameter 'norm' has invalid value 'abc'"));
+    }
+
+    @Test
+    void postedBuildingWithoutLevelsDoesNotCauseServerError() throws Exception {
+        mockMvc.perform(post("/buildings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":30,\"name\":\"Bez poziomów\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/buildings/30/rooms/exceeding-heating-norm").param("norm", "1.0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 }

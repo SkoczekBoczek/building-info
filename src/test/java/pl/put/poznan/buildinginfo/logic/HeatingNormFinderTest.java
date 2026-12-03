@@ -98,6 +98,25 @@ class HeatingNormFinderTest {
     }
 
     @Test
+    void nullLevelsListReturnsEmptyList() {
+        Building building = new Building(1, "Bez poziomów", null);
+        assertTrue(finder.findRoomsExceedingNorm(building, 1.0).isEmpty());
+    }
+
+    @Test
+    void nullRoomsListIsSkipped() {
+        Room valid = new Room(1, "Sala", 10.0, 30.0, 60.0f, 10.0);
+        Building building = new Building(1, "Budynek A", Arrays.asList(
+                new Level(10, "Bez pokoi", null),
+                new Level(11, "Parter", Collections.singletonList(valid))));
+
+        List<HeatingNormExceedance> result = finder.findRoomsExceedingNorm(building, 1.0);
+
+        assertEquals(1, result.size());
+        assertEquals(11, result.get(0).getLevelId());
+    }
+
+    @Test
     void rejectsNullBuilding() {
         assertThrows(IllegalArgumentException.class, () -> finder.findRoomsExceedingNorm(null, 1.0));
     }
