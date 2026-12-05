@@ -34,6 +34,7 @@ public class BuildingInfoController {
     @GetMapping(value = "/{buildingId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Building getBuilding(@PathVariable int buildingId,
                                 @RequestParam(value = "params", defaultValue = "area,cube") String[] params) {
+        logger.info("GET /buildings/{} requested, params={}", buildingId, Arrays.toString(params));
         logger.debug("Building id: {}", buildingId);
         logger.debug("Requested params: {}", Arrays.toString(params));
         return buildingRepository.findById(buildingId)
@@ -42,6 +43,7 @@ public class BuildingInfoController {
 
     @GetMapping(value = "/{buildingId}/levels/{levelId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Level getLevel(@PathVariable int buildingId, @PathVariable int levelId) {
+        logger.info("GET /buildings/{}/levels/{} requested", buildingId, levelId);
         return findBuilding(buildingId).getLevels().stream()
                 .filter(level -> level.getId() == levelId)
                 .findFirst()
@@ -50,6 +52,7 @@ public class BuildingInfoController {
 
     @GetMapping(value = "/{buildingId}/levels/{levelId}/rooms/{roomId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Room getRoom(@PathVariable int buildingId, @PathVariable int levelId, @PathVariable int roomId) {
+        logger.info("GET /buildings/{}/levels/{}/rooms/{} requested", buildingId, levelId, roomId);
         return getLevel(buildingId, levelId).getRooms().stream()
                 .filter(room -> room.getId() == roomId)
                 .findFirst()
@@ -66,10 +69,13 @@ public class BuildingInfoController {
     @GetMapping(value = "/{buildingId}/rooms/exceeding-heating-norm", produces = MediaType.APPLICATION_JSON_VALUE)
     public List<HeatingNormExceedance> getRoomsExceedingHeatingNorm(@PathVariable int buildingId,
                                                                     @RequestParam("norm") double norm) {
+        logger.info("GET /buildings/{}/rooms/exceeding-heating-norm requested, norm={}", buildingId, norm);
         logger.debug("Searching building {} for rooms exceeding heating norm {}", buildingId, norm);
         Building building = findBuilding(buildingId);
         try {
-            return heatingNormFinder.findRoomsExceedingNorm(building, norm);
+            List<HeatingNormExceedance> result = heatingNormFinder.findRoomsExceedingNorm(building, norm);
+            logger.info("Found {} rooms exceeding heating norm {} in building {}", result.size(), norm, buildingId);
+            return result;
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
         }
@@ -78,12 +84,15 @@ public class BuildingInfoController {
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
     public Building post(@RequestBody Building building,
                          @RequestParam(value = "params", defaultValue = "area,cube") String[] params) {
+        logger.info("POST /buildings requested, building id={}", building != null ? building.getId() : null);
         logger.debug("Received building id: {}", building != null ? building.getId() : null);
         logger.debug("Requested params: {}", Arrays.toString(params));
         if (building == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Building data must be provided");
         }
-        return buildingRepository.save(building);
+        Building saved = buildingRepository.save(building);
+        logger.info("Building {} saved", saved.getId());
+        return saved;
     }
 
     @ExceptionHandler(ResponseStatusException.class)
