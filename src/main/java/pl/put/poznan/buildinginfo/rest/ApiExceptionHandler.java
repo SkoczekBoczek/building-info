@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Unifies the format of all API errors: {"status": <code>, "error": <message>}.
+ * Unifies the format of all API errors: {@code {"status": <code>, "error": <message>}}.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {

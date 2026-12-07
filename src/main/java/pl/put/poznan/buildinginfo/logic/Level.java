@@ -6,14 +6,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents a building level (floor) consisting of rooms.
+ * Represents a building level (floor) consisting of a collection of {@link Room} instances.
+ * <p>
+ * Aggregates area, volume, heating energy consumption, and lighting power over
+ * the rooms belonging to this level, skipping {@code null} entries and rooms with
+ * invalid metric values.
  */
 public class Level extends Location {
     private List<Room> rooms = new ArrayList<>();
 
+    /**
+     * Creates an empty level with no rooms.
+     * Intended primarily for JSON deserialization.
+     */
     public Level() {
     }
 
+    /**
+     * Creates a level with the given identifier, name, and list of rooms.
+     * If {@code rooms} is {@code null}, an empty room list is retained.
+     *
+     * @param id    unique numeric identifier of the level
+     * @param name  human-readable name of the level (may be {@code null})
+     * @param rooms list of rooms on this level (may be {@code null})
+     */
     public Level(int id, String name, List<Room> rooms) {
         super(id, name);
         if (rooms != null) {
@@ -21,14 +37,31 @@ public class Level extends Location {
         }
     }
 
+    /**
+     * Returns the list of rooms located on this level.
+     *
+     * @return list of rooms on this level (never {@code null})
+     */
     public List<Room> getRooms() {
         return rooms;
     }
 
+    /**
+     * Replaces the list of rooms located on this level.
+     * Passing {@code null} resets the list to an empty list.
+     *
+     * @param rooms new list of rooms (may be {@code null})
+     */
     public void setRooms(List<Room> rooms) {
         this.rooms = rooms != null ? rooms : new ArrayList<>();
     }
 
+    /**
+     * Calculates the total floor area of this level in square meters (m²).
+     * Only non-null rooms with positive area and non-negative lighting power are included.
+     *
+     * @return total area of valid rooms on this level in m²
+     */
     @Override
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public double getArea() {
@@ -44,6 +77,13 @@ public class Level extends Location {
                 && Float.isFinite(room.getHeating()) && room.getHeating() >= 0;
     }
 
+    /**
+     * Calculates the total volume (cube) of this level in cubic meters (m³).
+     * Only non-null rooms with finite positive volume and finite non-negative heating
+     * consumption are included.
+     *
+     * @return total volume of valid rooms on this level in m³
+     */
     @Override
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public double getCube() {
@@ -53,6 +93,13 @@ public class Level extends Location {
                 .sum();
     }
 
+    /**
+     * Calculates the total heating energy consumption of this level.
+     * Only non-null rooms with finite positive volume and finite non-negative heating
+     * consumption are included.
+     *
+     * @return total heating energy consumption of valid rooms on this level
+     */
     @Override
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public float getHeating() {
@@ -62,6 +109,12 @@ public class Level extends Location {
                 .sum();
     }
 
+    /**
+     * Calculates the total lighting power of this level.
+     * Only non-null rooms with positive area and non-negative lighting power are included.
+     *
+     * @return total lighting power of valid rooms on this level
+     */
     @Override
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public double getLight() {

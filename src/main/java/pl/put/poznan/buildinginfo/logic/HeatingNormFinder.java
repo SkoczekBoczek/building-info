@@ -19,6 +19,12 @@ public class HeatingNormFinder {
     private static final Logger logger = LoggerFactory.getLogger(HeatingNormFinder.class);
 
     /**
+     * Creates a new {@code HeatingNormFinder} instance.
+     */
+    public HeatingNormFinder() {
+    }
+
+    /**
      * Searches all levels of the building for rooms exceeding the heating norm.
      * Results keep the order of levels and rooms in the building.
      *
