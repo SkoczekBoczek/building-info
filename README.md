@@ -23,11 +23,13 @@ Wszystkie endpointy przyjmują lub zwracają dane w formacie JSON.
 
 | Metoda | Endpoint | Działanie |
 | --- | --- | --- |
-| `POST` | `/buildings` | Dodaje budynek wraz z poziomami i pomieszczeniami albo zastępuje budynek o tym samym ID. Zwraca zapisany budynek jako JSON. |
-| `GET` | `/buildings/{buildingId}` | Zwraca budynek oraz sumaryczną powierzchnię jego poziomów. |
-| `GET` | `/buildings/{buildingId}/levels/{levelId}` | Zwraca poziom budynku oraz sumaryczną powierzchnię jego pomieszczeń. |
-| `GET` | `/buildings/{buildingId}/levels/{levelId}/rooms/{roomId}` | Zwraca pomieszczenie wraz z jego parametrami. |
+| `POST` | `/buildings` | Dodaje budynek wraz z poziomami i pomieszczeniami albo zastępuje budynek o tym samym ID. Zwraca zapisany budynek jako JSON wraz z wyliczonymi parametrami. |
+| `GET` | `/buildings/{buildingId}` | Zwraca budynek oraz zagregowane metryki jego poziomów (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
+| `GET` | `/buildings/{buildingId}/levels/{levelId}` | Zwraca poziom budynku oraz zagregowane metryki jego pomieszczeń (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
+| `GET` | `/buildings/{buildingId}/levels/{levelId}/rooms/{roomId}` | Zwraca pomieszczenie wraz z jego parametrami (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
 | `GET` | `/buildings/{buildingId}/rooms/exceeding-heating-norm?norm={norm}` | Zwraca pomieszczenia budynku, w których zużycie ciepła na m³ (`heating / cube`) jest większe od normy `norm`. Brak budynku → `404`, niepoprawna norma (brak, nie liczba, ujemna) → `400`. |
+
+Dla poziomów i całych budynków wskaźniki `lightPerArea` oraz `heatingPerCube` są wyliczane jako średnia ważona, tj. odpowiednio łączna moc oświetlenia podzielona przez łączną powierzchnię (`light / area`) oraz łączne zużycie energii cieplnej podzielone przez łączną kubaturę (`heating / cube`).
 
 Przykładowe żądanie `POST /buildings` (`Content-Type: application/json`):
 
@@ -43,9 +45,9 @@ Przykładowe żądanie `POST /buildings` (`Content-Type: application/json`):
         {
           "id": 101,
           "name": "Sala 101",
-          "area": 25.0,
-          "cube": 75.0,
-          "heating": 120.5,
+          "area": 10.0,
+          "cube": 30.0,
+          "heating": 60.0,
           "light": 300.0
         }
       ]
@@ -74,6 +76,10 @@ GET /buildings/1/rooms/exceeding-heating-norm?norm=1.0
 ```
 
 Pomieszczenie przekracza normę, gdy `heating / cube > norm` (ostra nierówność). Pomieszczenia z niepoprawnymi danymi (kubatura ≤ 0 lub brak liczby) są pomijane.
+
+## Diagram klas UML
+
+![Diagram klas UML](Diagram%20UML.png)
 
 ## Zespół projektowy
 

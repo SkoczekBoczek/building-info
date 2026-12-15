@@ -8,9 +8,24 @@ package pl.put.poznan.buildinginfo.logic;
  * and lighting power.
  */
 public class Room extends Location {
+    /**
+     * Floor area of this room in square meters (m²).
+     */
     private double area;
+
+    /**
+     * Volume (cube) of this room in cubic meters (m³).
+     */
     private double cube;
+
+    /**
+     * Heating energy consumption of this room.
+     */
     private float heating;
+
+    /**
+     * Total lighting power of this room.
+     */
     private double light;
 
     /**

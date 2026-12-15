@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import pl.put.poznan.buildinginfo.logic.Building;
@@ -15,9 +14,8 @@ import pl.put.poznan.buildinginfo.logic.Level;
 import pl.put.poznan.buildinginfo.logic.Room;
 
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/buildings")
@@ -45,6 +43,7 @@ public class BuildingInfoController {
     public Level getLevel(@PathVariable int buildingId, @PathVariable int levelId) {
         logger.info("GET /buildings/{}/levels/{} requested", buildingId, levelId);
         return findBuilding(buildingId).getLevels().stream()
+                .filter(Objects::nonNull)
                 .filter(level -> level.getId() == levelId)
                 .findFirst()
                 .orElseThrow(() -> notFound("Level", levelId));
@@ -54,6 +53,7 @@ public class BuildingInfoController {
     public Room getRoom(@PathVariable int buildingId, @PathVariable int levelId, @PathVariable int roomId) {
         logger.info("GET /buildings/{}/levels/{}/rooms/{} requested", buildingId, levelId, roomId);
         return getLevel(buildingId, levelId).getRooms().stream()
+                .filter(Objects::nonNull)
                 .filter(room -> room.getId() == roomId)
                 .findFirst()
                 .orElseThrow(() -> notFound("Room", roomId));
@@ -93,16 +93,6 @@ public class BuildingInfoController {
         Building saved = buildingRepository.save(building);
         logger.info("Building {} saved", saved.getId());
         return saved;
-    }
-
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> handleResponseStatusException(ResponseStatusException exception) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", exception.getStatus().value());
-        body.put("error", exception.getReason());
-        return ResponseEntity.status(exception.getStatus())
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body);
     }
 
     private Building findBuilding(int buildingId) {

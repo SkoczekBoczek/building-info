@@ -179,4 +179,34 @@ class BuildingInfoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void nullEntriesInLevelsOrRoomsDoNotCauseServerError() throws Exception {
+        String buildingWithNulls = "{\"id\":31,\"name\":\"Z nullami\",\"levels\":["
+                + "null,"
+                + "{\"id\":32,\"name\":\"Parter\",\"rooms\":["
+                + "null,"
+                + "{\"id\":33,\"name\":\"Sala 33\",\"area\":10.0,\"cube\":30.0,\"heating\":60.0,\"light\":100.0}]}]}";
+
+        mockMvc.perform(post("/buildings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(buildingWithNulls))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/buildings/31/levels/32"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(32));
+
+        mockMvc.perform(get("/buildings/31/levels/32/rooms/33"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(33));
+
+        mockMvc.perform(get("/buildings/31/levels/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+        mockMvc.perform(get("/buildings/31/levels/32/rooms/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
 }

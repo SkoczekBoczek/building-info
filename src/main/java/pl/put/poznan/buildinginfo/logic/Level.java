@@ -13,6 +13,9 @@ import java.util.List;
  * invalid metric values.
  */
 public class Level extends Location {
+    /**
+     * List of rooms located on this building level.
+     */
     private List<Room> rooms = new ArrayList<>();
 
     /**
@@ -71,6 +74,12 @@ public class Level extends Location {
                 .sum();
     }
 
+    /**
+     * Checks whether a room has finite positive volume and finite non-negative heating consumption.
+     *
+     * @param room room to validate (may be {@code null})
+     * @return {@code true} if the room has usable cube and heating values, {@code false} otherwise
+     */
     private static boolean hasValidCubeAndHeating(Room room) {
         return room != null
                 && Double.isFinite(room.getCube()) && room.getCube() > 0

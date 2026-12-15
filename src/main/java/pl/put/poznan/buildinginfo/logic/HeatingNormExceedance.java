@@ -5,11 +5,34 @@ package pl.put.poznan.buildinginfo.logic;
  * consumption per cubic meter exceeds a requested norm.
  */
 public class HeatingNormExceedance {
+    /**
+     * Identifier of the level containing the room.
+     */
     private final int levelId;
+
+    /**
+     * Identifier of the room that exceeded the heating norm.
+     */
     private final int roomId;
+
+    /**
+     * Name of the room that exceeded the heating norm (may be {@code null}).
+     */
     private final String roomName;
+
+    /**
+     * Volume (cube) of the room in cubic meters (m³).
+     */
     private final double cube;
+
+    /**
+     * Total heating energy consumption of the room.
+     */
     private final float heating;
+
+    /**
+     * Calculated heating energy consumption per cubic meter (m³).
+     */
     private final double heatingPerCube;
 
     /**
