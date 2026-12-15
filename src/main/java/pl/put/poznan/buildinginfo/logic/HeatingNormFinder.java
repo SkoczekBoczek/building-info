@@ -16,6 +16,9 @@ import java.util.List;
  */
 public class HeatingNormFinder {
 
+    /**
+     * SLF4J logger used to record search diagnostics and summary counts.
+     */
     private static final Logger logger = LoggerFactory.getLogger(HeatingNormFinder.class);
 
     /**

@@ -11,7 +11,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * and heating energy consumption.
  */
 public abstract class Location {
+    /**
+     * Unique numeric identifier of this location.
+     */
     private int id;
+
+    /**
+     * Optional human-readable name of this location.
+     */
     private String name;
 
     /**

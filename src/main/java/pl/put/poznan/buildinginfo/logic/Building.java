@@ -14,6 +14,9 @@ import java.util.Objects;
  * across all non-null levels.
  */
 public class Building extends Location {
+    /**
+     * List of levels (floors) belonging to this building.
+     */
     private List<Level> levels = new ArrayList<>();
 
     /**
