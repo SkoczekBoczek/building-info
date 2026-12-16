@@ -13,7 +13,7 @@
 
     <groupId>pl.put.poznan</groupId>
     <artifactId>building-info</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <name>Building Info</name>
 
 	<properties>
@@ -63,14 +63,36 @@
                     <docencoding>UTF-8</docencoding>
                     <charset>UTF-8</charset>
                     <show>private</show>
+                    <reportOutputDirectory>${project.build.directory}</reportOutputDirectory>
+                    <destDir>apidocs</destDir>
                 </configuration>
                 <executions>
                     <execution>
-                        <id>attach-javadocs</id>
+                        <id>generate-javadoc</id>
                         <phase>package</phase>
                         <goals>
-                            <goal>jar</goal>
+                            <goal>javadoc</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>zip-javadoc</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <zip destfile="${project.build.directory}/${project.build.finalName}-javadoc.zip"
+                                     basedir="${project.build.directory}/apidocs"/>
+                            </target>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
