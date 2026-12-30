@@ -47,7 +47,7 @@ class BuildingInfoControllerMockTest {
         Building building = mock(Building.class);
         when(buildingRepository.findById(1)).thenReturn(Optional.of(building));
 
-        Building result = controller.getBuilding(1, new String[]{"area", "cube"});
+        Building result = controller.getBuilding(1);
 
         assertSame(building, result);
         verify(buildingRepository).findById(1);
@@ -59,7 +59,7 @@ class BuildingInfoControllerMockTest {
 
         ResponseStatusException ex = assertThrows(
                 ResponseStatusException.class,
-                () -> controller.getBuilding(404, new String[]{"area"})
+                () -> controller.getBuilding(404)
         );
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
@@ -71,7 +71,7 @@ class BuildingInfoControllerMockTest {
         Building building = mock(Building.class);
         when(buildingRepository.save(building)).thenReturn(building);
 
-        Building result = controller.post(building, new String[]{"area", "cube"});
+        Building result = controller.post(building);
 
         assertSame(building, result);
         verify(buildingRepository).save(building);
@@ -81,7 +81,7 @@ class BuildingInfoControllerMockTest {
     void postThrowsBadRequestAndDoesNotCallRepositoryWhenBuildingIsNull() {
         ResponseStatusException ex = assertThrows(
                 ResponseStatusException.class,
-                () -> controller.post(null, new String[]{"area"})
+                () -> controller.post(null)
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
