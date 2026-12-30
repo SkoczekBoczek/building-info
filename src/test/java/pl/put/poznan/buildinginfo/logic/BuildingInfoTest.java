@@ -4,25 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BuildingInfoTest {
-
-    @Test
-    void returnsSummaryForBuilding() {
-        Room room = new Room(101, "Sala 101", 25.0, 75.0, 120.5f, 300.0);
-        Level level = new Level(10, "Parter", Collections.singletonList(room));
-        Building building = new Building(1, "Budynek A", Collections.singletonList(level));
-
-        BuildingInfo info = new BuildingInfo(new String[]{"area", "cube"});
-        assertEquals("Building 1 (Budynek A), levels: 1", info.getInfo(building));
-    }
 
     @Test
     void calculatesAreaForRoomLevelAndBuilding() {
@@ -265,8 +252,9 @@ class BuildingInfoTest {
         Level level = new Level(10, "Parter", Collections.singletonList(room));
         Building building = new Building(1, "Budynek A", Collections.singletonList(level));
 
-        String json = new BuildingInfo(new String[0]).getInfoJSON(building);
-        JsonNode result = new ObjectMapper().readTree(json);
+        ObjectMapper mapper = new ObjectMapper();
+        String json = mapper.writeValueAsString(building);
+        JsonNode result = mapper.readTree(json);
 
         double expectedHeatingPerCube = 120.5 / 75.0;
         assertEquals(1, result.get("id").asInt());
@@ -286,23 +274,5 @@ class BuildingInfoTest {
         assertEquals(300.0, result.get("levels").get(0).get("rooms").get(0).get("light").asDouble());
         assertEquals(12.0, result.get("levels").get(0).get("rooms").get(0).get("lightPerArea").asDouble(), 1e-9);
         assertEquals(expectedHeatingPerCube, result.get("levels").get(0).get("rooms").get(0).get("heatingPerCube").asDouble(), 1e-9);
-    }
-
-    @Test
-    void printJSON() throws Exception {
-        Building building = new Building(1, "Budynek A", Collections.emptyList());
-        BuildingInfo info = new BuildingInfo(new String[0]);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        PrintStream originalOut = System.out;
-
-        try {
-            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8.name()));
-            info.printInfoJSON(building);
-        } finally {
-            System.setOut(originalOut);
-        }
-
-        assertEquals(info.getInfoJSON(building) + System.lineSeparator(),
-                output.toString(StandardCharsets.UTF_8.name()));
     }
 }

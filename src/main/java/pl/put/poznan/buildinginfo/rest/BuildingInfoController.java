@@ -14,7 +14,6 @@ import pl.put.poznan.buildinginfo.logic.HeatingNormFinder;
 import pl.put.poznan.buildinginfo.logic.Level;
 import pl.put.poznan.buildinginfo.logic.Room;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -43,11 +42,9 @@ public class BuildingInfoController {
     }
 
     @GetMapping(value = "/{buildingId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Building getBuilding(@PathVariable int buildingId,
-                                @RequestParam(value = "params", defaultValue = "area,cube") String[] params) {
-        logger.info("GET /buildings/{} requested, params={}", buildingId, Arrays.toString(params));
+    public Building getBuilding(@PathVariable int buildingId) {
+        logger.info("GET /buildings/{} requested", buildingId);
         logger.debug("Building id: {}", buildingId);
-        logger.debug("Requested params: {}", Arrays.toString(params));
         return buildingRepository.findById(buildingId)
                 .orElseThrow(() -> notFound("Building", buildingId));
     }
@@ -95,11 +92,9 @@ public class BuildingInfoController {
     }
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Building post(@RequestBody Building building,
-                         @RequestParam(value = "params", defaultValue = "area,cube") String[] params) {
+    public Building post(@RequestBody Building building) {
         logger.info("POST /buildings requested, building id={}", building != null ? building.getId() : null);
         logger.debug("Received building id: {}", building != null ? building.getId() : null);
-        logger.debug("Requested params: {}", Arrays.toString(params));
         if (building == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Building data must be provided");
         }
