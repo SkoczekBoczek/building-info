@@ -2,6 +2,7 @@ package pl.put.poznan.buildinginfo.rest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -22,10 +23,22 @@ public class BuildingInfoController {
 
     private static final Logger logger = LoggerFactory.getLogger(BuildingInfoController.class);
     private final BuildingRepository buildingRepository;
-    private final HeatingNormFinder heatingNormFinder = new HeatingNormFinder();
+    private final HeatingNormFinder heatingNormFinder;
 
+    @Autowired
     public BuildingInfoController(BuildingRepository buildingRepository) {
+        this(buildingRepository, new HeatingNormFinder());
+    }
+
+    /**
+     * Creates a controller with explicit collaborators, intended for unit testing.
+     *
+     * @param buildingRepository repository storing building definitions
+     * @param heatingNormFinder  finder evaluating heating norm exceedances
+     */
+    BuildingInfoController(BuildingRepository buildingRepository, HeatingNormFinder heatingNormFinder) {
         this.buildingRepository = buildingRepository;
+        this.heatingNormFinder = heatingNormFinder;
     }
 
     @GetMapping(value = "/{buildingId}", produces = MediaType.APPLICATION_JSON_VALUE)
