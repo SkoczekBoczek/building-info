@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building Info — Panel zarządzania parametrami budynku</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <svg class="brand-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <rect x="3" y="3" width="11" height="18"></rect>
+                    <rect x="14" y="9" width="7" height="12"></rect>
+                    <line x1="6.5" y1="7" x2="10.5" y2="7"></line>
+                    <line x1="6.5" y1="11" x2="10.5" y2="11"></line>
+                    <line x1="6.5" y1="15" x2="10.5" y2="15"></line>
+                    <line x1="17" y1="13" x2="18.5" y2="13"></line>
+                    <line x1="17" y1="17" x2="18.5" y2="17"></line>
+                </svg>
+                <span class="brand-title">Building Info</span>
+                <span class="env-badge" id="dataModeBadge" title="Aplikacja korzysta z lokalnych danych mock. Warstwa API jest przygotowana pod późniejsze podpięcie REST.">Tryb mock</span>
+            </div>
+
+            <div class="topbar-controls">
+                <label class="selector-group" for="globalBuildingSelect">
+                    <span class="selector-label">Budynek:</span>
+                    <select id="globalBuildingSelect" class="select select-compact"></select>
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="quickNewBuildingBtn">
+                    + Nowy budynek
+                </button>
+            </div>
+        </div>
+
+        <nav class="tabbar" aria-label="Główna nawigacja">
+            <div class="tabbar-inner">
+                <button type="button" class="tab-btn is-active" data-view="parameters" aria-selected="true">
+                    Parametry budynku
+                </button>
+                <button type="button" class="tab-btn" data-view="structure" aria-selected="false">
+                    Struktura budynku
+                </button>
+                <button type="button" class="tab-btn" data-view="heating-norm" aria-selected="false">
+                    Norma zużycia ciepła
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Global status notification -->
+        <div id="statusBanner" class="banner is-hidden" role="status" aria-live="polite"></div>
+
+        <!-- VIEW 1: Calculated Parameters -->
+        <section id="view-parameters" class="view is-active" aria-labelledby="paramsHeading">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow" id="paramsBuildingId">ID: —</p>
+                    <h1 id="paramsHeading" class="page-title">—</h1>
+                    <p class="page-subtitle" id="paramsSummaryMeta">—</p>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="btn btn-secondary" id="editSelectedBuildingBtn">
+                        Edytuj strukturę
+                    </button>
+                    <button type="button" class="btn btn-primary" id="checkNormForSelectedBtn">
+                        Sprawdź normę ciepła
+                    </button>
+                </div>
+            </div>
+
+            <div id="paramsEmptyState" class="panel empty-state is-hidden">
+                <h2 class="empty-title">Brak zapisanych budynków</h2>
+                <p class="empty-text">Dodaj pierwszy budynek w formularzu struktury, aby zobaczyć obliczone parametry.</p>
+                <button type="button" class="btn btn-primary" id="emptyCreateBtn">Przejdź do formularza</button>
+            </div>
+
+            <div id="paramsContent">
+                <!-- Building KPIs -->
+                <div class="kpi-grid" id="buildingKpiGrid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Powierzchnia</div>
+                        <div class="kpi-value" id="kpiArea">0,00</div>
+                        <div class="kpi-unit">m²</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Kubatura</div>
+                        <div class="kpi-value" id="kpiCube">0,00</div>
+                        <div class="kpi-unit">m³</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Zużycie ogrzewania</div>
+                        <div class="kpi-value" id="kpiHeating">0,00</div>
+                        <div class="kpi-unit">łącznie (pole heating)</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Moc oświetlenia</div>
+                        <div class="kpi-value" id="kpiLight">0,00</div>
+                        <div class="kpi-unit">łącznie (pole light)</div>
+                    </div>
+                    <div class="kpi-card kpi-card-highlight">
+                        <div class="kpi-label">Oświetlenie / pow.</div>
+                        <div class="kpi-value" id="kpiLightPerArea">0,00</div>
+                        <div class="kpi-unit">light / m² (śr. ważona)</div>
+                    </div>
+                    <div class="kpi-card kpi-card-highlight">
+                        <div class="kpi-label">Ogrzewanie / kub.</div>
+                        <div class="kpi-value" id="kpiHeatingPerCube">0,00</div>
+                        <div class="kpi-unit">heating / m³ (śr. ważona)</div>
+                    </div>
+                </div>
+
+                <div id="paramsDataWarning" class="inline-notice is-hidden"></div>
+
+                <!-- Levels and Rooms Breakdown -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 class="panel-title">Poziomy i pomieszczenia</h2>
+                            <p class="panel-desc">Rozwiń poziom, aby sprawdzić metryki pomieszczeń. Kliknij wiersz pomieszczenia, aby otworzyć pełny podgląd.</p>
+                        </div>
+                        <div class="panel-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" id="expandAllLevelsBtn">Rozwiń wszystkie</button>
+                            <button type="button" class="btn btn-ghost btn-sm" id="collapseAllLevelsBtn">Zwiń wszystkie</button>
+                        </div>
+                    </div>
+
+                    <div id="levelsAccordion" class="levels-list"></div>
+                </div>
+
+                <!-- Collapsible JSON preview for future REST verification -->
+                <details class="panel json-panel">
+                    <summary class="json-summary">
+                        <span>Podgląd obiektu JSON (format zgodny z API <code>/buildings</code>)</span>
+                        <button type="button" class="btn btn-ghost btn-sm" id="copyJsonBtn">Kopiuj JSON</button>
+                    </summary>
+                    <pre id="buildingJsonPreview" class="code-block"></pre>
+                </details>
+            </div>
+        </section>
+
+        <!-- VIEW 2: Structure Form -->
+        <section id="view-structure" class="view" aria-labelledby="structureHeading">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">Formularz wejściowy</p>
+                    <h1 id="structureHeading" class="page-title">Struktura budynku</h1>
+                    <p class="page-subtitle">Wprowadź budynek wraz z poziomami i pomieszczeniami. Zapis odbywa się lokalnie w danych mock (odpowiednik <code>POST /buildings</code>).</p>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="btn btn-secondary" id="loadTemplateBtn">Wczytaj przykład</button>
+                    <button type="button" class="btn btn-secondary" id="loadCurrentToFormBtn">Wczytaj aktywny budynek</button>
+                    <button type="button" class="btn btn-secondary" id="resetFormBtn">Nowy pusty</button>
+                </div>
+            </div>
+
+            <form id="buildingForm" novalidate>
+                <div id="formErrors" class="banner banner-error is-hidden" role="alert"></div>
+                <div id="replaceNotice" class="inline-notice is-hidden"></div>
+
+                <div class="panel form-section">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Dane budynku</h2>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row-2">
+                            <div class="field">
+                                <label for="buildingIdInput" class="field-label">ID budynku <span class="required">*</span></label>
+                                <input id="buildingIdInput" name="buildingId" type="number" step="1" class="input" placeholder="np. 4" required>
+                                <span class="field-hint">Liczba całkowita. Podanie istniejącego ID zastąpi budynek.</span>
+                            </div>
+                            <div class="field">
+                                <label for="buildingNameInput" class="field-label">Nazwa budynku</label>
+                                <input id="buildingNameInput" name="buildingName" type="text" class="input" placeholder="np. Budynek D – Pawilon dydaktyczny">
+                                <span class="field-hint">Opcjonalna nazwa wyświetlana w panelu.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel form-section">
+                    <div class="panel-header">
+                        <div>
+                            <h2 class="panel-title">Poziomy i pomieszczenia</h2>
+                            <p class="panel-desc">Każdy poziom może zawierać dowolną liczbę pomieszczeń z parametrami powierzchni, kubatury, ogrzewania i oświetlenia.</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="addLevelBtn">
+                            + Dodaj poziom
+                        </button>
+                    </div>
+                    <div class="panel-body">
+                        <div id="formLevelsContainer" class="form-levels"></div>
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <div class="form-footer-summary" id="formLiveSummary">—</div>
+                    <div class="form-footer-actions">
+                        <button type="button" class="btn btn-secondary" id="deleteMockBuildingBtn">Usuń ten budynek (mock)</button>
+                        <button type="submit" class="btn btn-primary" id="saveBuildingBtn">Zapisz budynek</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- VIEW 3: Heating Norm Exceedance Search -->
+        <section id="view-heating-norm" class="view" aria-labelledby="normHeading">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">Wyszukiwanie</p>
+                    <h1 id="normHeading" class="page-title">Pomieszczenia przekraczające normę zużycia ciepła</h1>
+                    <p class="page-subtitle">Zwraca pomieszczenia, w których wskaźnik <code>heating / cube</code> jest ściśle większy niż podana norma.</p>
+                </div>
+            </div>
+
+            <form id="normSearchForm" class="panel search-panel" novalidate>
+                <div class="search-grid">
+                    <div class="field">
+                        <label for="normBuildingSelect" class="field-label">Budynek</label>
+                        <select id="normBuildingSelect" class="select"></select>
+                    </div>
+                    <div class="field">
+                        <label for="normValueInput" class="field-label">Norma zużycia ciepła (na m³) <span class="required">*</span></label>
+                        <input id="normValueInput" name="norm" type="text" inputmode="decimal" class="input" placeholder="np. 1.2" value="1.0">
+                    </div>
+                    <div class="search-action">
+                        <button type="submit" class="btn btn-primary" id="normSearchBtn">Szukaj</button>
+                    </div>
+                </div>
+                <div class="search-presets">
+                    <span class="presets-label">Szybki wybór normy:</span>
+                    <button type="button" class="preset-btn" data-norm="0.5">0,5</button>
+                    <button type="button" class="preset-btn" data-norm="1.0">1,0</button>
+                    <button type="button" class="preset-btn" data-norm="1.2">1,2</button>
+                    <button type="button" class="preset-btn" data-norm="1.5">1,5</button>
+                    <button type="button" class="preset-btn" data-norm="2.0">2,0</button>
+                </div>
+            </form>
+
+            <div id="normError" class="banner banner-error is-hidden" role="alert"></div>
+            <div id="normSkippedNotice" class="inline-notice is-hidden"></div>
+
+            <div id="normResultsPanel" class="panel is-hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title" id="normResultsTitle">Wyniki wyszukiwania</h2>
+                        <p class="panel-desc" id="normResultsSubtitle">—</p>
+                    </div>
+                </div>
+                <div id="normResultsBody"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Detail Drawer for Room / Level inspection -->
+    <div id="detailOverlay" class="drawer-overlay is-hidden" aria-hidden="true">
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+            <div class="drawer-header">
+                <div>
+                    <p class="eyebrow" id="drawerEyebrow">Szczegóły</p>
+                    <h2 id="drawerTitle" class="drawer-title">—</h2>
+                </div>
+                <button type="button" class="icon-btn" id="drawerCloseBtn" aria-label="Zamknij panel szczegółów">✕</button>
+            </div>
+            <div id="drawerBody" class="drawer-body"></div>
+        </aside>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <span>Building Info · interfejs lokalny (mock)</span>
+            <span>Gotowy do podpięcia REST API: <code>js/config.js</code> → <code>js/buildingApi.js</code></span>
+        </div>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
