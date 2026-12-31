@@ -20,7 +20,7 @@
                     <line x1="17" y1="17" x2="18.5" y2="17"></line>
                 </svg>
                 <span class="brand-title">Building Info</span>
-                <span class="env-badge" id="dataModeBadge" title="Aplikacja korzysta z lokalnych danych mock. Warstwa API jest przygotowana pod późniejsze podpięcie REST.">Tryb mock</span>
+                <span class="env-badge" id="dataModeBadge">REST API</span>
             </div>
 
             <div class="topbar-controls">
@@ -130,7 +130,7 @@
                     <div id="levelsAccordion" class="levels-list"></div>
                 </div>
 
-                <!-- Collapsible JSON preview for future REST verification -->
+                <!-- Collapsible JSON preview -->
                 <details class="panel json-panel">
                     <summary class="json-summary">
                         <span>Podgląd obiektu JSON (format zgodny z API <code>/buildings</code>)</span>
@@ -147,7 +147,7 @@
                 <div>
                     <p class="eyebrow">Formularz wejściowy</p>
                     <h1 id="structureHeading" class="page-title">Struktura budynku</h1>
-                    <p class="page-subtitle">Wprowadź budynek wraz z poziomami i pomieszczeniami. Zapis odbywa się lokalnie w danych mock (odpowiednik <code>POST /buildings</code>).</p>
+                    <p class="page-subtitle">Wprowadź budynek wraz z poziomami i pomieszczeniami. Zapis wysyła budynek do <code>POST /buildings</code>.</p>
                 </div>
                 <div class="page-actions">
                     <button type="button" class="btn btn-secondary" id="loadTemplateBtn">Wczytaj przykład</button>
@@ -270,8 +270,8 @@
 
     <footer class="footer">
         <div class="footer-inner">
-            <span>Building Info · interfejs lokalny (mock)</span>
-            <span>Gotowy do podpięcia REST API: <code>js/config.js</code> → <code>js/buildingApi.js</code></span>
+            <span>Building Info</span>
+            <span>Dane z REST API: <code>/buildings</code></span>
         </div>
     </footer>
 

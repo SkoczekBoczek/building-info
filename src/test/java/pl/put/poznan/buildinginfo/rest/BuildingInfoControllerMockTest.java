@@ -14,6 +14,7 @@ import pl.put.poznan.buildinginfo.logic.HeatingNormFinder;
 import pl.put.poznan.buildinginfo.logic.Level;
 import pl.put.poznan.buildinginfo.logic.Room;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,17 @@ class BuildingInfoControllerMockTest {
     @BeforeEach
     void setUp() {
         controller = new BuildingInfoController(buildingRepository, heatingNormFinder);
+    }
+
+    @Test
+    void getBuildingsReturnsAllBuildingsFromMockRepository() {
+        List<Building> buildings = Arrays.asList(mock(Building.class), mock(Building.class));
+        when(buildingRepository.findAll()).thenReturn(buildings);
+
+        List<Building> result = controller.getBuildings();
+
+        assertEquals(buildings, result);
+        verify(buildingRepository).findAll();
     }
 
     @Test

@@ -41,6 +41,19 @@ public class BuildingInfoController {
         this.heatingNormFinder = heatingNormFinder;
     }
 
+    /**
+     * Returns all stored buildings, used by the GUI to fill the building selector.
+     *
+     * @return list of buildings ordered by id (empty when there are none)
+     */
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<Building> getBuildings() {
+        logger.info("GET /buildings requested");
+        List<Building> result = buildingRepository.findAll();
+        logger.debug("Returning {} building(s)", result.size());
+        return result;
+    }
+
     @GetMapping(value = "/{buildingId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Building getBuilding(@PathVariable int buildingId) {
         logger.info("GET /buildings/{} requested", buildingId);

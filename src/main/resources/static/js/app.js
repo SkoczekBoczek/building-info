@@ -6,6 +6,7 @@ import {
     hasValidCubeAndHeating,
     toBuildingPayload
 } from "./calculators.js";
+import { describeError } from "./errorMessages.js";
 import { SAMPLE_FORM_TEMPLATE } from "./mockData.js";
 
 // --- Formatters & helpers ---
@@ -59,7 +60,8 @@ function parseStrictInt(raw) {
     const cleaned = String(raw ?? "").trim();
     if (!/^-?\d+$/.test(cleaned)) return NaN;
     const num = Number(cleaned);
-    return Number.isSafeInteger(num) ? num : NaN;
+    // Identyfikatory po stronie serwera mają typ int (32 bity).
+    return num >= -2147483648 && num <= 2147483647 ? num : NaN;
 }
 
 // --- Application state ---
@@ -77,6 +79,9 @@ const state = {
     },
     formLoadedExistingId: null
 };
+
+// Numer ostatniego wyszukiwania; pozwala odrzucić spóźnione odpowiedzi serwera.
+let normSearchSeq = 0;
 
 // --- DOM references ---
 
@@ -122,6 +127,7 @@ const dom = {
     buildingNameInput: document.getElementById("buildingNameInput"),
     formLevelsContainer: document.getElementById("formLevelsContainer"),
     addLevelBtn: document.getElementById("addLevelBtn"),
+    saveBuildingBtn: document.getElementById("saveBuildingBtn"),
     loadTemplateBtn: document.getElementById("loadTemplateBtn"),
     loadCurrentToFormBtn: document.getElementById("loadCurrentToFormBtn"),
     resetFormBtn: document.getElementById("resetFormBtn"),
@@ -239,6 +245,29 @@ async function reloadBuildings(preferredId = null) {
     updateReplaceNotice();
 }
 
+/**
+ * Pobiera aktualny stan wybranego budynku (GET /buildings/{id}) i odświeża widok parametrów.
+ */
+async function refreshSelectedBuilding() {
+    const id = state.selectedBuildingId;
+    if (id === null) return;
+
+    try {
+        const fresh = await buildingApi.getBuilding(id);
+        state.buildings = state.buildings.map((b) => (b.id === id ? fresh : b));
+        if (state.selectedBuildingId === id) {
+            syncBuildingSelectors();
+            renderParametersView();
+        }
+    } catch (err) {
+        showBanner(describeError(err, "Nie udało się pobrać danych budynku."), "error");
+        if (err.status === 404) {
+            // Budynku nie ma już na serwerze (np. po restarcie) – odświeżamy listę.
+            await reloadBuildings().catch(() => {});
+        }
+    }
+}
+
 function setSelectedBuildingId(newId, expandFirstLevel = true) {
     state.selectedBuildingId = newId;
     syncBuildingSelectors();
@@ -252,6 +281,7 @@ function setSelectedBuildingId(newId, expandFirstLevel = true) {
     }
 
     renderParametersView();
+    refreshSelectedBuilding();
     if (state.activeView === "heating-norm") {
         runNormSearch();
     }
@@ -503,7 +533,7 @@ async function openRoomDrawer(buildingId, levelId, roomId) {
 
             ${warningHtml}
 
-            <p class="drawer-section-title">Odpowiednik endpointu REST</p>
+            <p class="drawer-section-title">Endpoint REST</p>
             <div class="code-block" style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px;">
                 GET /buildings/${building.id}/levels/${level.id}/rooms/${room.id}
             </div>
@@ -512,7 +542,7 @@ async function openRoomDrawer(buildingId, levelId, roomId) {
         dom.detailOverlay.classList.remove("is-hidden");
         dom.detailOverlay.setAttribute("aria-hidden", "false");
     } catch (err) {
-        showBanner(err.error || err.message || "Nie udało się pobrać szczegółów pomieszczenia.", "error");
+        showBanner(describeError(err, "Nie udało się pobrać szczegółów pomieszczenia."), "error");
     }
 }
 
@@ -543,7 +573,7 @@ async function openLevelDrawer(buildingId, levelId) {
                 <div class="kv-item is-highlight"><span class="kv-key">Ogrzewanie / m³ (śr. ważona)</span><span class="kv-val">${formatNum(level.heatingPerCube, 4)}</span></div>
             </div>
 
-            <p class="drawer-section-title">Odpowiednik endpointu REST</p>
+            <p class="drawer-section-title">Endpoint REST</p>
             <div class="code-block" style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px;">
                 GET /buildings/${building.id}/levels/${level.id}
             </div>
@@ -552,7 +582,7 @@ async function openLevelDrawer(buildingId, levelId) {
         dom.detailOverlay.classList.remove("is-hidden");
         dom.detailOverlay.setAttribute("aria-hidden", "false");
     } catch (err) {
-        showBanner(err.error || err.message || "Nie udało się pobrać szczegółów poziomu.", "error");
+        showBanner(describeError(err, "Nie udało się pobrać szczegółów poziomu."), "error");
     }
 }
 
@@ -646,14 +676,14 @@ function clearFormErrors() {
     dom.formErrors.innerHTML = "";
 }
 
-function showFormErrors(errors) {
+function showFormErrors(errors, title = "Popraw następujące błędy przed zapisem:") {
     if (!errors.length) {
         clearFormErrors();
         return;
     }
     dom.formErrors.innerHTML = `
         <div>
-            <strong>Popraw następujące błędy przed zapisem:</strong>
+            <strong>${escapeHtml(title)}</strong>
             <ul>${errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>
         </div>
     `;
@@ -861,7 +891,7 @@ function validateAndBuildPayload() {
     const errors = [];
     const buildingId = parseStrictInt(state.formDraft.id);
     if (!Number.isFinite(buildingId)) {
-        errors.push("ID budynku musi być liczbą całkowitą.");
+        errors.push("ID budynku musi być liczbą całkowitą (maks. 2147483647).");
     }
 
     const levelIds = new Set();
@@ -871,7 +901,7 @@ function validateAndBuildPayload() {
         const lvlLabel = `Poziom #${lvlIdx + 1}`;
         const lvlId = parseStrictInt(lvl.id);
         if (!Number.isFinite(lvlId)) {
-            errors.push(`${lvlLabel}: ID poziomu musi być liczbą całkowitą.`);
+            errors.push(`${lvlLabel}: ID poziomu musi być liczbą całkowitą (maks. 2147483647).`);
         } else if (levelIds.has(lvlId)) {
             errors.push(`${lvlLabel}: zduplikowane ID poziomu (${lvlId}).`);
         } else {
@@ -885,7 +915,7 @@ function validateAndBuildPayload() {
             const roomLabel = `${lvlLabel}, pomieszczenie #${roomIdx + 1}`;
             const roomId = parseStrictInt(room.id);
             if (!Number.isFinite(roomId)) {
-                errors.push(`${roomLabel}: ID musi być liczbą całkowitą.`);
+                errors.push(`${roomLabel}: ID musi być liczbą całkowitą (maks. 2147483647).`);
             } else if (roomIds.has(roomId)) {
                 errors.push(`${roomLabel}: zduplikowane ID pomieszczenia (${roomId}) na tym poziomie.`);
             } else {
@@ -942,6 +972,7 @@ async function handleStructureSubmit(event) {
     }
 
     clearFormErrors();
+    dom.saveBuildingBtn.disabled = true;
     try {
         const existedBefore = state.buildings.some((b) => b.id === payload.id);
         const saved = await buildingApi.saveBuilding(payload);
@@ -960,7 +991,9 @@ async function handleStructureSubmit(event) {
         );
         switchView("parameters");
     } catch (err) {
-        showFormErrors([err.error || err.message || "Błąd podczas zapisu budynku."]);
+        showFormErrors([describeError(err, "Błąd podczas zapisu budynku.")], "Nie udało się zapisać budynku:");
+    } finally {
+        dom.saveBuildingBtn.disabled = false;
     }
 }
 
@@ -982,7 +1015,7 @@ async function handleDeleteMockBuilding() {
         state.normSearchInitialized = false;
         showBanner(`Usunięto budynek o ID ${id} z danych mock.`, "success");
     } catch (err) {
-        showFormErrors([err.error || err.message || "Nie udało się usunąć budynku."]);
+        showFormErrors([describeError(err, "Nie udało się usunąć budynku.")]);
     }
 }
 
@@ -1002,6 +1035,7 @@ function showNormError(status, message) {
 }
 
 async function runNormSearch() {
+    const seq = ++normSearchSeq;
     hideNormError();
 
     const buildingId = parseStrictInt(dom.normBuildingSelect.value);
@@ -1017,6 +1051,7 @@ async function runNormSearch() {
             buildingApi.getBuilding(buildingId),
             buildingApi.findRoomsExceedingHeatingNorm(buildingId, rawNorm)
         ]);
+        if (seq !== normSearchSeq) return;
 
         const normValue = parseLocaleDecimal(rawNorm);
         const levelNames = new Map(
@@ -1106,7 +1141,8 @@ async function runNormSearch() {
             </div>
         `;
     } catch (err) {
-        showNormError(err.status || 400, err.error || err.message || "Błąd wyszukiwania.");
+        if (seq !== normSearchSeq) return;
+        showNormError(err.status, describeError(err, "Błąd wyszukiwania."));
     }
 }
 
@@ -1313,6 +1349,7 @@ function bindEvents() {
             state.selectedBuildingId = id;
             dom.globalBuildingSelect.value = String(id);
             renderParametersView();
+            refreshSelectedBuilding();
             runNormSearch();
         }
     });
@@ -1351,11 +1388,20 @@ function bindEvents() {
 
 async function init() {
     dom.dataModeBadge.textContent = isMockMode ? "Tryb mock" : "REST API";
+    dom.dataModeBadge.title = isMockMode
+        ? "Dane lokalne w przeglądarce (USE_MOCK w js/config.js)."
+        : "Dane pochodzą z REST API aplikacji.";
     bindEvents();
-    await reloadBuildings();
+    try {
+        await reloadBuildings();
+    } catch (err) {
+        syncBuildingSelectors();
+        renderParametersView();
+        showBanner(describeError(err, "Nie udało się pobrać listy budynków."), "error", 0);
+    }
     resetFormToEmpty();
 }
 
 init().catch((err) => {
-    showBanner(err.error || err.message || "Nie udało się uruchomić interfejsu.", "error", 0);
+    showBanner(describeError(err, "Nie udało się uruchomić interfejsu."), "error", 0);
 });

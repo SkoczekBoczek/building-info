@@ -152,9 +152,19 @@ class MockBuildingApi {
 }
 
 /**
- * Gotowy szkielet klienta REST do użycia po włączeniu połączenia z backendem.
- * Aby przełączyć aplikację na Spring Boota, ustaw APP_CONFIG.USE_MOCK = false
- * (i ewentualnie dodaj endpoint GET /buildings po stronie serwera).
+ * API może zwrócić null w miejscu poziomu lub pomieszczenia; widok zakłada ich brak.
+ */
+function withoutNullRooms(level) {
+    return { ...level, rooms: (level.rooms || []).filter(Boolean) };
+}
+
+function withoutNullEntries(building) {
+    return { ...building, levels: (building.levels || []).filter(Boolean).map(withoutNullRooms) };
+}
+
+/**
+ * Klient REST API udostępnianego przez BuildingInfoController.java.
+ * Status 0 w ApiError oznacza brak połączenia z serwerem.
  */
 class RestBuildingApi {
     constructor(baseUrl) {
@@ -162,14 +172,18 @@ class RestBuildingApi {
     }
 
     async #request(path, options = {}) {
-        const response = await fetch(`${this.baseUrl}${path}`, {
-            headers: {
-                Accept: "application/json",
-                ...(options.body ? { "Content-Type": "application/json" } : {}),
-                ...(options.headers || {})
-            },
-            ...options
-        });
+        let response;
+        try {
+            response = await fetch(`${this.baseUrl}${path}`, {
+                ...options,
+                headers: {
+                    Accept: "application/json",
+                    ...(options.body ? { "Content-Type": "application/json" } : {})
+                }
+            });
+        } catch {
+            throw new ApiError(0, "Network error");
+        }
 
         const contentType = response.headers.get("content-type") || "";
         const data = contentType.includes("application/json")
@@ -184,18 +198,18 @@ class RestBuildingApi {
     }
 
     async listBuildings() {
-        // Wymaga dodania GET /buildings w BuildingInfoController.java.
-        return this.#request("");
+        const buildings = await this.#request("");
+        return buildings.map(withoutNullEntries);
     }
 
     async getBuilding(buildingId) {
-        return this.#request(`/${encodeURIComponent(buildingId)}`);
+        return withoutNullEntries(await this.#request(`/${encodeURIComponent(buildingId)}`));
     }
 
     async getLevel(buildingId, levelId) {
-        return this.#request(
+        return withoutNullRooms(await this.#request(
             `/${encodeURIComponent(buildingId)}/levels/${encodeURIComponent(levelId)}`
-        );
+        ));
     }
 
     async getRoom(buildingId, levelId, roomId) {
@@ -205,10 +219,10 @@ class RestBuildingApi {
     }
 
     async saveBuilding(buildingPayload) {
-        return this.#request("", {
+        return withoutNullEntries(await this.#request("", {
             method: "POST",
             body: JSON.stringify(toBuildingPayload(buildingPayload))
-        });
+        }));
     }
 
     async deleteBuilding() {
@@ -217,8 +231,10 @@ class RestBuildingApi {
 
     async findRoomsExceedingHeatingNorm(buildingId, rawNorm) {
         const normalized = String(rawNorm ?? "").trim().replace(",", ".");
+        // Pusta norma: pomijamy parametr, aby serwer zwrócił 400 "Missing required parameter".
+        const query = normalized === "" ? "" : `?norm=${encodeURIComponent(normalized)}`;
         return this.#request(
-            `/${encodeURIComponent(buildingId)}/rooms/exceeding-heating-norm?norm=${encodeURIComponent(normalized)}`
+            `/${encodeURIComponent(buildingId)}/rooms/exceeding-heating-norm${query}`
         );
     }
 }

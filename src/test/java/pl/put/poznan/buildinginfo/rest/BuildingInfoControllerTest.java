@@ -9,10 +9,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.put.poznan.buildinginfo.app.BuildingInfoApplication;
 
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -76,6 +78,28 @@ class BuildingInfoControllerTest {
                 .andExpect(jsonPath("$.lightPerArea").value(3.2))
                 .andExpect(jsonPath("$.heatingPerCube").value(closeTo(10.0 / 30.0, 1e-9)));
     }
+    @Test
+    void listsStoredBuildingsOrderedById() throws Exception {
+        for (int id : new int[]{502, 501}) {
+            mockMvc.perform(post("/buildings")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"id\":" + id + ",\"levels\":[]}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/buildings"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[?(@.id == 501 || @.id == 502)].id").value(contains(501, 502)));
+    }
+
+    @Test
+    void servesGuiAtRootPath() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("index.html"));
+    }
+
     @Test
     void missingBuildingReturnsJsonNotFound() throws Exception {
         mockMvc.perform(get("/buildings/999999"))

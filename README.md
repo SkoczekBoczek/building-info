@@ -17,6 +17,12 @@ Dla administratorów budynków, którzy pragną optymalizować koszty zarządzan
   - `heating` – poziom zużycia energii ogrzewania (`float`)
   - `light` – łączna moc oświetlenia
 
+## GUI
+
+Po uruchomieniu aplikacji (`mvn spring-boot:run`) interfejs jest dostępny pod adresem <http://localhost:8080/> i korzysta z opisanego niżej REST API. Budynki są przechowywane w pamięci serwera, więc znikają po jego restarcie.
+
+Do pracy nad samym widokiem, bez backendu, można ustawić `USE_MOCK: true` w `src/main/resources/static/js/config.js`.
+
 ## API
 
 Wszystkie endpointy przyjmują lub zwracają dane w formacie JSON.
@@ -24,6 +30,7 @@ Wszystkie endpointy przyjmują lub zwracają dane w formacie JSON.
 | Metoda | Endpoint | Działanie |
 | --- | --- | --- |
 | `POST` | `/buildings` | Dodaje budynek wraz z poziomami i pomieszczeniami albo zastępuje budynek o tym samym ID. Zwraca zapisany budynek jako JSON wraz z wyliczonymi parametrami. |
+| `GET` | `/buildings` | Zwraca listę wszystkich zapisanych budynków (posortowaną po ID) wraz z metrykami. |
 | `GET` | `/buildings/{buildingId}` | Zwraca budynek oraz zagregowane metryki jego poziomów (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
 | `GET` | `/buildings/{buildingId}/levels/{levelId}` | Zwraca poziom budynku oraz zagregowane metryki jego pomieszczeń (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
 | `GET` | `/buildings/{buildingId}/levels/{levelId}/rooms/{roomId}` | Zwraca pomieszczenie wraz z jego parametrami (`area`, `cube`, `heating`, `light`, `lightPerArea`, `heatingPerCube`). |
@@ -76,6 +83,15 @@ GET /buildings/1/rooms/exceeding-heating-norm?norm=1.0
 ```
 
 Pomieszczenie przekracza normę, gdy `heating / cube > norm` (ostra nierówność). Pomieszczenia z niepoprawnymi danymi (kubatura ≤ 0 lub brak liczby) są pomijane.
+
+## Wydania
+
+Wypchnięcie tagu uruchamia GitHub Actions, które po udanym buildzie tworzy GitHub Release z plikami `building-info-<wersja>.jar` i `building-info-<wersja>-javadoc.zip`. Nazwy plików pochodzą z `<version>` w `pom.xml`, dlatego przed otagowaniem wersja musi być zaktualizowana.
+
+```
+git tag 2.0.0
+git push origin 2.0.0
+```
 
 ## Diagram klas UML
 
