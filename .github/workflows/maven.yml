@@ -3,9 +3,13 @@ name: Java CI with Maven
 on:
   push:
     branches: ["main"]
+    tags: ["*"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -54,3 +58,31 @@ jobs:
             Commit: ${{ github.sha }}
             Autor: ${{ github.actor }}
             Szczegóły: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: building-info-artifacts
+          path: target
+
+      - name: Create GitHub Release with JAR and Javadoc ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            target/building-info-*.jar \
+            target/building-info-*-javadoc.zip \
+            --verify-tag \
+            --title "$TAG" \
+            --generate-notes
